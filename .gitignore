@@ -1,0 +1,5 @@
+dataset/
+*.zip
+*.keras
+__pycache__/
+.config/
