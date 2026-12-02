@@ -15,7 +15,7 @@ MODEL_DIR = "/content/models" if os.path.exists("/content") else "models"
 os.makedirs(MODEL_DIR, exist_ok=True)
 MODEL_PATH = os.path.join(MODEL_DIR, "best_model.keras")
 
-# Direct URL hosting our model weights (replace with your personal cloud URL if needed)
+# URL hosting our model weights (replace this with your direct upload URL if needed)
 MODEL_DOWNLOAD_URL = "https://huggingface.co/sanjaykumar-09/medical-resnet50/resolve/main/best_model.keras"
 
 def download_model():
