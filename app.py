@@ -15,17 +15,25 @@ MODEL_DIR = "/content/models" if os.path.exists("/content") else "models"
 os.makedirs(MODEL_DIR, exist_ok=True)
 MODEL_PATH = os.path.join(MODEL_DIR, "best_model.keras")
 
-# URL hosting our model weights (replace this with your direct upload URL if needed)
-MODEL_DOWNLOAD_URL = "https://huggingface.co/sanjaykumar-09/medical-resnet50/resolve/main/best_model.keras"
+# URL hosting our model weights
+MODEL_DOWNLOAD_URL = "https://huggingface.co/sanjayion09/medical-resnet50/resolve/main/best_model.keras"
+
+# Global variable to track initialization errors
+init_status = "Uninitialized"
 
 def download_model():
+    global init_status
     if not os.path.exists(MODEL_PATH):
         print(f"Downloading model from {MODEL_DOWNLOAD_URL}...")
         try:
             urllib.request.urlretrieve(MODEL_DOWNLOAD_URL, MODEL_PATH)
             print("Download completed successfully!")
+            init_status = "Weights Downloaded Successfully"
         except Exception as e:
-            print(f"Failed to download model dynamically: {str(e)}")
+            init_status = f"Failed to download weights: {str(e)}"
+            print(init_status)
+    else:
+        init_status = "Weights already exist locally"
 
 download_model()
 
@@ -34,12 +42,21 @@ try:
         MODEL_PATH,
         custom_objects={"preprocess_input": preprocess_input}
     )
+    init_status += " | Model Loaded Successfully!"
     print("Model loaded successfully!")
 except Exception as e:
+    init_status += f" | Error loading model: {str(e)}"
     print(f"Error loading model: {str(e)}")
 
 CLASS_NAMES = ['NORMAL', 'PNEUMONIA']
 IMG_SIZE = 224
+
+@app.route('/', methods=['GET'])
+def home():
+    return jsonify({
+        'message': 'Chest X-Ray Pneumonia Flask API is running!',
+        'status': init_status
+    })
 
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -66,9 +83,15 @@ def predict():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@app.route('/', methods=['GET'])
-def home():
-    return jsonify({'message': 'Chest X-Ray Pneumonia Flask API is running!'})
+# Fallback route to catch diagnostic issues with 404
+@app.errorhandler(404)
+def page_not_found(e):
+    return jsonify({
+        'error': 'Route not found on Flask backend.',
+        'requested_url': request.url,
+        'available_endpoints': ['/', '/predict'],
+        'init_status': init_status
+    }), 404
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
